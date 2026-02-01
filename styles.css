@@ -152,8 +152,8 @@ body.view-mode-pretty #json-formatter-parsed {
   display: none;
 }
 
-.json-collapsible.collapsed .json-placeholder::after {
-  content: "...";
+.json-collapsible.collapsed .json-placeholder {
+  display: inline-block;
   color: #5c6370;
   background: #3e4451;
   padding: 0 4px;
@@ -163,8 +163,20 @@ body.view-mode-pretty #json-formatter-parsed {
   cursor: pointer;
 }
 
-.json-collapsible.collapsed .json-placeholder {
-  cursor: pointer;
+.json-placeholder {
+  display: none;
+}
+
+/* Summary (e.g., // 3 items) */
+.json-summary {
+  display: none;
+  color: #5c6370;
+  font-style: italic;
+  margin-left: 5px;
+}
+
+.json-collapsible.collapsed .json-summary {
+  display: inline;
 }
 
 body.indent-1x { --indent-size: 1ch; }

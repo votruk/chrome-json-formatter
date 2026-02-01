@@ -180,11 +180,20 @@ function createCollapsible(openChar, closeChar, items, depth, addComma, renderIt
   
   const placeholder = document.createElement('span');
   placeholder.className = 'json-placeholder';
+  placeholder.textContent = '...';
   placeholder.onclick = (e) => {
     e.stopPropagation();
     container.classList.toggle('collapsed');
   };
   header.appendChild(placeholder);
+  
+  const count = items.length;
+  const label = openChar === '[' ? 'items' : 'keys';
+  const summary = document.createElement('span');
+  summary.className = 'json-summary';
+  summary.textContent = ` // ${count} ${label}`;
+  header.appendChild(summary);
+
   container.appendChild(header);
   
   const block = document.createElement('div');
@@ -236,7 +245,13 @@ function handleCopy(e) {
       NodeFilter.SHOW_TEXT,
       {
           acceptNode: (node) => {
-              if (selection.containsNode(node, true)) return NodeFilter.FILTER_ACCEPT;
+              if (selection.containsNode(node, true)) {
+                  // Check if node is visible
+                  const parent = node.parentElement;
+                  if (parent && parent.offsetParent !== null) {
+                      return NodeFilter.FILTER_ACCEPT;
+                  }
+              }
               return NodeFilter.FILTER_REJECT;
           }
       }
