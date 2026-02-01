@@ -7,9 +7,9 @@ let currentIndentIndex = 1;
 function init() {
   // 1. Detect JSON
   const rawContent = document.body.innerText.trim();
-  
-  if (!((rawContent.startsWith('{') && rawContent.endsWith('}')) || 
-        (rawContent.startsWith('[') && rawContent.endsWith(']')))) {
+
+  if (!((rawContent.startsWith('{') && rawContent.endsWith('}')) ||
+    (rawContent.startsWith('[') && rawContent.endsWith(']')))) {
     return;
   }
 
@@ -30,7 +30,7 @@ function init() {
   // Toolbar
   const toolbar = document.createElement('div');
   toolbar.id = 'json-formatter-toolbar';
-  
+
   const viewToggleBtn = document.createElement('button');
   viewToggleBtn.textContent = 'Prettify';
   viewToggleBtn.classList.add('active');
@@ -41,7 +41,7 @@ function init() {
   copyBtn.className = 'copy-btn';
   copyBtn.onclick = () => {
     const text = generatePrettifiedJSON();
-    
+
     const showSuccess = () => {
       const originalText = copyBtn.textContent;
       copyBtn.textContent = 'Copied!';
@@ -65,7 +65,7 @@ function init() {
   const indentBtn = document.createElement('button');
   indentBtn.textContent = INDENT_LEVELS[currentIndentIndex];
   indentBtn.onclick = () => toggleIndent(indentBtn);
-  
+
   const expandAllBtn = document.createElement('button');
   expandAllBtn.textContent = 'Expand All';
   expandAllBtn.onclick = () => toggleAll(false);
@@ -138,7 +138,7 @@ function init() {
         // Don't collapse the root level (depth 0)
         const depth = parseInt(el.getAttribute('data-depth') || '0', 10);
         if (depth > 0) {
-            el.classList.add('collapsed');
+          el.classList.add('collapsed');
         }
       } else {
         el.classList.remove('collapsed');
@@ -173,7 +173,7 @@ function renderJSON(data, depth, addComma) {
       const isComplex = (typeof value === 'object' && value !== null && (Array.isArray(value) ? value.length > 0 : Object.keys(value).length > 0));
       const renderedValue = renderJSON(value, depth + 1, idx < arr.length - 1);
       if (isComplex) {
-          renderedValue.classList.add('json-inline-value');
+        renderedValue.classList.add('json-inline-value');
       }
       line.appendChild(renderedValue);
       return line;
@@ -208,12 +208,12 @@ function createCollapsible(openChar, closeChar, items, depth, addComma, renderIt
     e.stopPropagation();
     container.classList.toggle('collapsed');
   };
-  
+
   const header = document.createElement('span');
   header.className = 'json-header';
   header.appendChild(toggler);
   header.appendChild(createSpan(openChar, 'json-bracket'));
-  
+
   const placeholder = document.createElement('span');
   placeholder.className = 'json-placeholder';
   placeholder.textContent = '...';
@@ -222,7 +222,7 @@ function createCollapsible(openChar, closeChar, items, depth, addComma, renderIt
     container.classList.toggle('collapsed');
   };
   header.appendChild(placeholder);
-  
+
   const count = items.length;
   const label = openChar === '[' ? 'items' : 'keys';
   const summary = document.createElement('span');
@@ -231,7 +231,7 @@ function createCollapsible(openChar, closeChar, items, depth, addComma, renderIt
   header.appendChild(summary);
 
   container.appendChild(header);
-  
+
   const block = document.createElement('div');
   block.className = 'json-block';
   items.forEach((item, index) => {
@@ -248,7 +248,7 @@ function createCollapsible(openChar, closeChar, items, depth, addComma, renderIt
     block.appendChild(line);
   });
   container.appendChild(block);
-  
+
   const footer = document.createElement('span');
   footer.className = 'json-footer';
   footer.appendChild(createSpan(closeChar, 'json-bracket'));
@@ -272,123 +272,123 @@ function handleCopy(e) {
 
   const range = selection.getRangeAt(0);
   const container = document.getElementById('json-formatter-parsed');
-  
+
   if (!container.contains(range.commonAncestorContainer)) return;
 
   const textNodes = [];
   const textWalker = document.createTreeWalker(
-      container,
-      NodeFilter.SHOW_TEXT,
-      {
-          acceptNode: (node) => {
-              if (selection.containsNode(node, true)) {
-                  // Check if node is visible
-                  const parent = node.parentElement;
-                  if (parent && parent.offsetParent !== null) {
-                      return NodeFilter.FILTER_ACCEPT;
-                  }
-              }
-              return NodeFilter.FILTER_REJECT;
+    container,
+    NodeFilter.SHOW_TEXT,
+    {
+      acceptNode: (node) => {
+        if (selection.containsNode(node, true)) {
+          // Check if node is visible
+          const parent = node.parentElement;
+          if (parent && parent.offsetParent !== null) {
+            return NodeFilter.FILTER_ACCEPT;
           }
+        }
+        return NodeFilter.FILTER_REJECT;
       }
+    }
   );
-  
-  while(textWalker.nextNode()) {
-      textNodes.push(textWalker.currentNode);
+
+  while (textWalker.nextNode()) {
+    textNodes.push(textWalker.currentNode);
   }
-  
+
   if (textNodes.length === 0) return;
 
   const linesMap = new Map();
-  
-  textNodes.forEach(node => {
-      let parent = node.parentElement;
-      let lineEl = null;
-      
-      while(parent && parent !== container) {
-          if (parent.classList.contains('json-line') || 
-              parent.classList.contains('json-header') || 
-              parent.classList.contains('json-footer')) {
-              lineEl = parent;
-              break;
-          }
-          parent = parent.parentElement;
-      }
-      
-      if (lineEl) {
-          let grouper = lineEl;
-          
-          // Fix: Only group HEADER with the line. 
-          // Footer should remain separate to enforce new line.
-          if (lineEl.classList.contains('json-header')) {
-              const p = lineEl.closest('.json-line');
-              if (p) grouper = p;
-          }
 
-          // If footer is collapsed, group it with the line (or header) to keep it inline
-          if (lineEl.classList.contains('json-footer')) {
-              const collapsible = lineEl.closest('.json-collapsible');
-              if (collapsible && collapsible.classList.contains('collapsed')) {
-                  const p = lineEl.closest('.json-line');
-                  if (p) {
-                      grouper = p;
-                  } else {
-                      // Root element case: group with header
-                      const header = collapsible.querySelector('.json-header');
-                      if (header) grouper = header;
-                  }
-              }
-          }
-          // Note: We deliberately DO NOT merge json-footer into parent line
-          // so it creates a new entry in linesMap and thus a new line in output.
-          
-          if (!linesMap.has(grouper)) {
-              linesMap.set(grouper, []);
-          }
-          linesMap.get(grouper).push(node.textContent);
+  textNodes.forEach(node => {
+    let parent = node.parentElement;
+    let lineEl = null;
+
+    while (parent && parent !== container) {
+      if (parent.classList.contains('json-line') ||
+        parent.classList.contains('json-header') ||
+        parent.classList.contains('json-footer')) {
+        lineEl = parent;
+        break;
       }
-  });
-  
-  let resultLines = [];
-  
-  for (const [lineEl, texts] of linesMap) {
-      let depth = 0;
-      if (lineEl.hasAttribute('data-depth')) {
-          depth = parseInt(lineEl.getAttribute('data-depth'), 10);
-      } else {
-          // If it's a footer without data-depth (it doesn't have it on span), check parent container
-          // Footer span is inside .json-collapsible
-          const collapsible = lineEl.closest('.json-collapsible');
-          if (collapsible && collapsible.hasAttribute('data-depth')) {
-             depth = parseInt(collapsible.getAttribute('data-depth'), 10);
+      parent = parent.parentElement;
+    }
+
+    if (lineEl) {
+      let grouper = lineEl;
+
+      // Fix: Only group HEADER with the line. 
+      // Footer should remain separate to enforce new line.
+      if (lineEl.classList.contains('json-header')) {
+        const p = lineEl.closest('.json-line');
+        if (p) grouper = p;
+      }
+
+      // If footer is collapsed, group it with the line (or header) to keep it inline
+      if (lineEl.classList.contains('json-footer')) {
+        const collapsible = lineEl.closest('.json-collapsible');
+        if (collapsible && collapsible.classList.contains('collapsed')) {
+          const p = lineEl.closest('.json-line');
+          if (p) {
+            grouper = p;
           } else {
-             const withDepth = lineEl.closest('[data-depth]');
-             if (withDepth) depth = parseInt(withDepth.getAttribute('data-depth'), 10);
+            // Root element case: group with header
+            const header = collapsible.querySelector('.json-header');
+            if (header) grouper = header;
           }
+        }
       }
-      
-      let lineText = texts.join('');
-      const indentSize = parseInt(INDENT_LEVELS[currentIndentIndex], 10);
-      const prefix = ' '.repeat(indentSize * depth);
-      resultLines.push(prefix + lineText);
+      // Note: We deliberately DO NOT merge json-footer into parent line
+      // so it creates a new entry in linesMap and thus a new line in output.
+
+      if (!linesMap.has(grouper)) {
+        linesMap.set(grouper, []);
+      }
+      linesMap.get(grouper).push(node.textContent);
+    }
+  });
+
+  let resultLines = [];
+
+  for (const [lineEl, texts] of linesMap) {
+    let depth = 0;
+    if (lineEl.hasAttribute('data-depth')) {
+      depth = parseInt(lineEl.getAttribute('data-depth'), 10);
+    } else {
+      // If it's a footer without data-depth (it doesn't have it on span), check parent container
+      // Footer span is inside .json-collapsible
+      const collapsible = lineEl.closest('.json-collapsible');
+      if (collapsible && collapsible.hasAttribute('data-depth')) {
+        depth = parseInt(collapsible.getAttribute('data-depth'), 10);
+      } else {
+        const withDepth = lineEl.closest('[data-depth]');
+        if (withDepth) depth = parseInt(withDepth.getAttribute('data-depth'), 10);
+      }
+    }
+
+    let lineText = texts.join('');
+    const indentSize = parseInt(INDENT_LEVELS[currentIndentIndex], 10);
+    const prefix = ' '.repeat(indentSize * depth);
+    resultLines.push(prefix + lineText);
   }
-  
+
   if (resultLines.length > 0) {
-      let minIndent = Infinity;
-      const indentRegex = /^(\s*)/;
-      
-      resultLines.forEach(l => {
-         const match = l.match(indentRegex);
-         if (match) minIndent = Math.min(minIndent, match[1].length);
-      });
-      
-      if (minIndent !== Infinity && minIndent > 0) {
-          resultLines = resultLines.map(l => l.substring(minIndent));
-      }
-      
-      const finalText = resultLines.join('\n');
-      e.clipboardData.setData('text/plain', finalText);
-      e.preventDefault();
+    let minIndent = Infinity;
+    const indentRegex = /^(\s*)/;
+
+    resultLines.forEach(l => {
+      const match = l.match(indentRegex);
+      if (match) minIndent = Math.min(minIndent, match[1].length);
+    });
+
+    if (minIndent !== Infinity && minIndent > 0) {
+      resultLines = resultLines.map(l => l.substring(minIndent));
+    }
+
+    const finalText = resultLines.join('\n');
+    e.clipboardData.setData('text/plain', finalText);
+    e.preventDefault();
   }
 }
 
@@ -398,108 +398,108 @@ function generatePrettifiedJSON() {
 
   const textNodes = [];
   const textWalker = document.createTreeWalker(
-      container,
-      NodeFilter.SHOW_TEXT,
-      {
-          acceptNode: (node) => {
-              // Check if node is visible
-              const parent = node.parentElement;
-              if (parent && parent.offsetParent !== null) {
-                  return NodeFilter.FILTER_ACCEPT;
-              }
-              return NodeFilter.FILTER_REJECT;
-          }
+    container,
+    NodeFilter.SHOW_TEXT,
+    {
+      acceptNode: (node) => {
+        // Check if node is visible
+        const parent = node.parentElement;
+        if (parent && parent.offsetParent !== null) {
+          return NodeFilter.FILTER_ACCEPT;
+        }
+        return NodeFilter.FILTER_REJECT;
       }
+    }
   );
-  
-  while(textWalker.nextNode()) {
-      textNodes.push(textWalker.currentNode);
+
+  while (textWalker.nextNode()) {
+    textNodes.push(textWalker.currentNode);
   }
-  
+
   if (textNodes.length === 0) return '';
 
   const linesMap = new Map();
-  
-  textNodes.forEach(node => {
-      let parent = node.parentElement;
-      let lineEl = null;
-      
-      while(parent && parent !== container) {
-          if (parent.classList.contains('json-line') || 
-              parent.classList.contains('json-header') || 
-              parent.classList.contains('json-footer')) {
-              lineEl = parent;
-              break;
-          }
-          parent = parent.parentElement;
-      }
-      
-      if (lineEl) {
-          let grouper = lineEl;
-          
-          if (lineEl.classList.contains('json-header')) {
-              const p = lineEl.closest('.json-line');
-              if (p) grouper = p;
-          }
 
-          if (lineEl.classList.contains('json-footer')) {
-              const collapsible = lineEl.closest('.json-collapsible');
-              if (collapsible && collapsible.classList.contains('collapsed')) {
-                  const p = lineEl.closest('.json-line');
-                  if (p) {
-                      grouper = p;
-                  } else {
-                      const header = collapsible.querySelector('.json-header');
-                      if (header) grouper = header;
-                  }
-              }
-          }
-          
-          if (!linesMap.has(grouper)) {
-              linesMap.set(grouper, []);
-          }
-          linesMap.get(grouper).push(node.textContent);
+  textNodes.forEach(node => {
+    let parent = node.parentElement;
+    let lineEl = null;
+
+    while (parent && parent !== container) {
+      if (parent.classList.contains('json-line') ||
+        parent.classList.contains('json-header') ||
+        parent.classList.contains('json-footer')) {
+        lineEl = parent;
+        break;
       }
-  });
-  
-  let resultLines = [];
-  
-  for (const [lineEl, texts] of linesMap) {
-      let depth = 0;
-      if (lineEl.hasAttribute('data-depth')) {
-          depth = parseInt(lineEl.getAttribute('data-depth'), 10);
-      } else {
-          const collapsible = lineEl.closest('.json-collapsible');
-          if (collapsible && collapsible.hasAttribute('data-depth')) {
-             depth = parseInt(collapsible.getAttribute('data-depth'), 10);
+      parent = parent.parentElement;
+    }
+
+    if (lineEl) {
+      let grouper = lineEl;
+
+      if (lineEl.classList.contains('json-header')) {
+        const p = lineEl.closest('.json-line');
+        if (p) grouper = p;
+      }
+
+      if (lineEl.classList.contains('json-footer')) {
+        const collapsible = lineEl.closest('.json-collapsible');
+        if (collapsible && collapsible.classList.contains('collapsed')) {
+          const p = lineEl.closest('.json-line');
+          if (p) {
+            grouper = p;
           } else {
-             const withDepth = lineEl.closest('[data-depth]');
-             if (withDepth) depth = parseInt(withDepth.getAttribute('data-depth'), 10);
+            const header = collapsible.querySelector('.json-header');
+            if (header) grouper = header;
           }
+        }
       }
-      
-      let lineText = texts.join('');
-      const indentSize = parseInt(INDENT_LEVELS[currentIndentIndex], 10);
-      const prefix = ' '.repeat(indentSize * depth);
-      resultLines.push(prefix + lineText);
+
+      if (!linesMap.has(grouper)) {
+        linesMap.set(grouper, []);
+      }
+      linesMap.get(grouper).push(node.textContent);
+    }
+  });
+
+  let resultLines = [];
+
+  for (const [lineEl, texts] of linesMap) {
+    let depth = 0;
+    if (lineEl.hasAttribute('data-depth')) {
+      depth = parseInt(lineEl.getAttribute('data-depth'), 10);
+    } else {
+      const collapsible = lineEl.closest('.json-collapsible');
+      if (collapsible && collapsible.hasAttribute('data-depth')) {
+        depth = parseInt(collapsible.getAttribute('data-depth'), 10);
+      } else {
+        const withDepth = lineEl.closest('[data-depth]');
+        if (withDepth) depth = parseInt(withDepth.getAttribute('data-depth'), 10);
+      }
+    }
+
+    let lineText = texts.join('');
+    const indentSize = parseInt(INDENT_LEVELS[currentIndentIndex], 10);
+    const prefix = ' '.repeat(indentSize * depth);
+    resultLines.push(prefix + lineText);
   }
-  
+
   // For global copy, we don't necessarily need to dedent because minIndent should be 0 (root level), 
   // but it's safe to keep it in case there's some offset.
   if (resultLines.length > 0) {
-      let minIndent = Infinity;
-      const indentRegex = /^(\s*)/;
-      
-      resultLines.forEach(l => {
-         const match = l.match(indentRegex);
-         if (match) minIndent = Math.min(minIndent, match[1].length);
-      });
-      
-      if (minIndent !== Infinity && minIndent > 0) {
-          resultLines = resultLines.map(l => l.substring(minIndent));
-      }
-      
-      return resultLines.join('\n');
+    let minIndent = Infinity;
+    const indentRegex = /^(\s*)/;
+
+    resultLines.forEach(l => {
+      const match = l.match(indentRegex);
+      if (match) minIndent = Math.min(minIndent, match[1].length);
+    });
+
+    if (minIndent !== Infinity && minIndent > 0) {
+      resultLines = resultLines.map(l => l.substring(minIndent));
+    }
+
+    return resultLines.join('\n');
   }
   return '';
 }

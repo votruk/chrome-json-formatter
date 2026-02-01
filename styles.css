@@ -7,7 +7,6 @@
   --json-boolean: #56b6c2;
   --json-null: #56b6c2;
   --json-bracket: #abb2bf;
-  --json-guide: #4b5263;
   --indent-size: 2ch;
   --gutter-width: 30px;
   --toolbar-height: 40px;
@@ -105,13 +104,7 @@ body.view-mode-pretty #json-formatter-parsed {
 .json-bracket { color: var(--json-bracket); }
 
 .json-block {
-  margin-left: 0;
-  padding-left: var(--indent-size);
-  border-left: 1px dashed var(--json-guide);
-}
-
-.json-block:hover {
-  /* Removed hover effect for performance reasons */
+  margin-left: var(--indent-size);
 }
 
 .json-line {
