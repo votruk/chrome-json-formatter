@@ -121,6 +121,10 @@ body.view-mode-pretty #json-formatter-parsed {
   display: inline-block;
 }
 
+.json-collapsible.collapsed > .json-footer {
+  display: inline !important;
+}
+
 .json-toggler {
   cursor: pointer;
   display: inline-flex;

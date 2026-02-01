@@ -288,6 +288,21 @@ function handleCopy(e) {
               const p = lineEl.closest('.json-line');
               if (p) grouper = p;
           }
+
+          // If footer is collapsed, group it with the line (or header) to keep it inline
+          if (lineEl.classList.contains('json-footer')) {
+              const collapsible = lineEl.closest('.json-collapsible');
+              if (collapsible && collapsible.classList.contains('collapsed')) {
+                  const p = lineEl.closest('.json-line');
+                  if (p) {
+                      grouper = p;
+                  } else {
+                      // Root element case: group with header
+                      const header = collapsible.querySelector('.json-header');
+                      if (header) grouper = header;
+                  }
+              }
+          }
           // Note: We deliberately DO NOT merge json-footer into parent line
           // so it creates a new entry in linesMap and thus a new line in output.
           
