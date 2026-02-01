@@ -1,0 +1,163 @@
+:root {
+  --json-bg: #282c34;
+  --json-fg: #abb2bf;
+  --json-key: #e06c75;
+  --json-string: #98c379;
+  --json-number: #d19a66;
+  --json-boolean: #56b6c2;
+  --json-null: #56b6c2;
+  --json-bracket: #abb2bf;
+  --indent-size: 20px;
+  --gutter-width: 30px;
+  --toolbar-height: 40px;
+}
+
+body.json-formatter-active {
+  margin: 0;
+  padding: 0;
+  background-color: var(--json-bg);
+  color: var(--json-fg);
+  font-family: monospace;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Toolbar */
+#json-formatter-toolbar {
+  position: sticky;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--toolbar-height);
+  z-index: 9999;
+  background: #21252b;
+  border-bottom: 1px solid #181a1f;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#json-formatter-toolbar button {
+  background: #3e4451;
+  color: #fff;
+  border: 1px solid #5c6370;
+  padding: 4px 8px;
+  cursor: pointer;
+  border-radius: 3px;
+  font-family: sans-serif;
+  font-size: 12px;
+  transition: background 0.2s;
+}
+
+#json-formatter-toolbar button:hover {
+  background: #4b5263;
+}
+
+#json-formatter-toolbar button.active {
+  background: #61afef;
+  border-color: #61afef;
+  color: #282c34;
+  font-weight: bold;
+}
+
+/* Spacer logic */
+.toolbar-spacer {
+  flex-grow: 1;
+}
+
+/* Raw View */
+#json-formatter-raw {
+  padding: 10px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  display: none;
+  font-family: monospace;
+}
+
+/* Formatted View */
+#json-formatter-parsed {
+  padding: 10px;
+  padding-left: var(--gutter-width); /* Space for arrows */
+  display: none;
+  position: relative; /* Anchor for absolute arrows */
+}
+
+/* Visibility toggles */
+body.view-mode-raw #json-formatter-raw {
+  display: block;
+}
+body.view-mode-pretty #json-formatter-parsed {
+  display: block;
+}
+
+/* JSON Elements */
+.json-key { color: var(--json-key); }
+.json-string { color: var(--json-string); }
+.json-number { color: var(--json-number); }
+.json-boolean { color: var(--json-boolean); }
+.json-null { color: var(--json-null); }
+.json-bracket { color: var(--json-bracket); }
+
+/* Structure & Indentation */
+.json-block {
+  margin-left: var(--indent-size);
+}
+
+.json-line {
+  display: block;
+}
+
+/* Collapsible */
+.json-toggler {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--gutter-width);
+  height: 1.5em; /* Match line-height */
+  user-select: none;
+  color: #5c6370;
+  transition: color 0.1s;
+  
+  /* Absolute positioning relative to #json-formatter-parsed */
+  position: absolute;
+  left: 0;
+  /* Top is handled by browser flow logic if we don't set it? 
+     No, absolute removes from flow. 
+     Wait, if I use absolute, the Y position defaults to where it would be in static flow 
+     if I don't set top/bottom. 
+  */
+}
+
+.json-toggler:hover {
+  color: #abb2bf;
+}
+
+.json-toggler::after {
+  content: "▼";
+  font-size: 10px;
+}
+
+.json-collapsible.collapsed .json-toggler::after {
+  content: "▶";
+}
+
+.json-collapsible.collapsed .json-block {
+  display: none;
+}
+
+.json-collapsible.collapsed .json-placeholder::after {
+  content: "...";
+  color: #5c6370;
+  background: #3e4451;
+  padding: 0 4px;
+  border-radius: 2px;
+  font-size: 10px;
+  margin: 0 5px;
+}
+
+/* Indentation Multipliers */
+body.indent-1x { --indent-size: 20px; }
+body.indent-2x { --indent-size: 40px; }
+body.indent-4x { --indent-size: 80px; }

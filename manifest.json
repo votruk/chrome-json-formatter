@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "JSON Prettifier & Formatter",
+  "version": "1.0",
+  "description": "Formats JSON responses with collapsible nodes, custom indentation, and smart copy.",
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_end"
+    }
+  ],
+  "permissions": []
+}

@@ -1,0 +1,1 @@
+{"string": "Hello World","number": 12345,"boolean": true,"null": null,"array": [1, 2, 3, "four"],"object": {"key1": "value1","key2": {"nested": "deep"}},"long_text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit.","special_chars": "Line1\nLine2\tTabbed","empty_obj": {},"empty_arr": []}
