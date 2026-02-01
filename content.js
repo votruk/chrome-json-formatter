@@ -31,22 +31,41 @@ function init() {
   const toolbar = document.createElement('div');
   toolbar.id = 'json-formatter-toolbar';
   
-  const rawBtn = document.createElement('button');
-  rawBtn.textContent = 'Default View';
-  rawBtn.onclick = () => setViewMode('raw');
+  const viewToggleBtn = document.createElement('button');
+  viewToggleBtn.textContent = 'Prettify';
+  viewToggleBtn.classList.add('active');
+  viewToggleBtn.onclick = () => toggleViewMode();
 
-  const prettifyBtn = document.createElement('button');
-  prettifyBtn.textContent = 'Prettify';
-  prettifyBtn.classList.add('active');
-  prettifyBtn.onclick = () => setViewMode('pretty');
+  const copyBtn = document.createElement('button');
+  copyBtn.textContent = 'Copy';
+  copyBtn.className = 'copy-btn';
+  copyBtn.onclick = () => {
+    const text = generatePrettifiedJSON();
+    
+    const showSuccess = () => {
+      const originalText = copyBtn.textContent;
+      copyBtn.textContent = 'Copied!';
+      setTimeout(() => copyBtn.textContent = originalText, 1500);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(showSuccess).catch(err => {
+        fallbackCopy(text);
+        showSuccess();
+      });
+    } else {
+      fallbackCopy(text);
+      showSuccess();
+    }
+  };
+
+  const controlsGroup = document.createElement('div');
+  controlsGroup.className = 'controls-group';
 
   const indentBtn = document.createElement('button');
   indentBtn.textContent = INDENT_LEVELS[currentIndentIndex];
   indentBtn.onclick = () => toggleIndent(indentBtn);
-
-  const spacer = document.createElement('div');
-  spacer.className = 'toolbar-spacer';
-
+  
   const expandAllBtn = document.createElement('button');
   expandAllBtn.textContent = 'Expand All';
   expandAllBtn.onclick = () => toggleAll(false);
@@ -55,12 +74,13 @@ function init() {
   collapseAllBtn.textContent = 'Collapse All';
   collapseAllBtn.onclick = () => toggleAll(true);
 
-  toolbar.appendChild(rawBtn);
-  toolbar.appendChild(prettifyBtn);
-  toolbar.appendChild(indentBtn);
-  toolbar.appendChild(spacer);
-  toolbar.appendChild(expandAllBtn);
-  toolbar.appendChild(collapseAllBtn);
+  controlsGroup.appendChild(indentBtn);
+  controlsGroup.appendChild(expandAllBtn);
+  controlsGroup.appendChild(collapseAllBtn);
+
+  toolbar.appendChild(viewToggleBtn);
+  toolbar.appendChild(copyBtn);
+  toolbar.appendChild(controlsGroup);
   document.body.appendChild(toolbar);
 
   // Raw View
@@ -80,17 +100,26 @@ function init() {
   // Listen for copy
   document.addEventListener('copy', handleCopy);
 
+  function toggleViewMode() {
+    const isPretty = document.body.classList.contains('view-mode-pretty');
+    setViewMode(isPretty ? 'raw' : 'pretty');
+  }
+
   function setViewMode(mode) {
     if (mode === 'pretty') {
       document.body.classList.remove('view-mode-raw');
       document.body.classList.add('view-mode-pretty');
-      prettifyBtn.classList.add('active');
-      rawBtn.classList.remove('active');
+      viewToggleBtn.textContent = 'Prettify';
+      viewToggleBtn.classList.add('active');
+      controlsGroup.style.display = 'flex';
+      copyBtn.style.display = 'block';
     } else {
       document.body.classList.remove('view-mode-pretty');
       document.body.classList.add('view-mode-raw');
-      prettifyBtn.classList.remove('active');
-      rawBtn.classList.add('active');
+      viewToggleBtn.textContent = 'Raw';
+      viewToggleBtn.classList.remove('active');
+      controlsGroup.style.display = 'none';
+      copyBtn.style.display = 'none';
     }
   }
 
@@ -105,8 +134,15 @@ function init() {
   function toggleAll(collapse) {
     const collapsibles = document.querySelectorAll('.json-collapsible');
     collapsibles.forEach(el => {
-      if (collapse) el.classList.add('collapsed');
-      else el.classList.remove('collapsed');
+      if (collapse) {
+        // Don't collapse the root level (depth 0)
+        const depth = parseInt(el.getAttribute('data-depth') || '0', 10);
+        if (depth > 0) {
+            el.classList.add('collapsed');
+        }
+      } else {
+        el.classList.remove('collapsed');
+      }
     });
   }
 }
@@ -354,6 +390,118 @@ function handleCopy(e) {
       e.clipboardData.setData('text/plain', finalText);
       e.preventDefault();
   }
+}
+
+function generatePrettifiedJSON() {
+  const container = document.getElementById('json-formatter-parsed');
+  if (!container) return '';
+
+  const textNodes = [];
+  const textWalker = document.createTreeWalker(
+      container,
+      NodeFilter.SHOW_TEXT,
+      {
+          acceptNode: (node) => {
+              // Check if node is visible
+              const parent = node.parentElement;
+              if (parent && parent.offsetParent !== null) {
+                  return NodeFilter.FILTER_ACCEPT;
+              }
+              return NodeFilter.FILTER_REJECT;
+          }
+      }
+  );
+  
+  while(textWalker.nextNode()) {
+      textNodes.push(textWalker.currentNode);
+  }
+  
+  if (textNodes.length === 0) return '';
+
+  const linesMap = new Map();
+  
+  textNodes.forEach(node => {
+      let parent = node.parentElement;
+      let lineEl = null;
+      
+      while(parent && parent !== container) {
+          if (parent.classList.contains('json-line') || 
+              parent.classList.contains('json-header') || 
+              parent.classList.contains('json-footer')) {
+              lineEl = parent;
+              break;
+          }
+          parent = parent.parentElement;
+      }
+      
+      if (lineEl) {
+          let grouper = lineEl;
+          
+          if (lineEl.classList.contains('json-header')) {
+              const p = lineEl.closest('.json-line');
+              if (p) grouper = p;
+          }
+
+          if (lineEl.classList.contains('json-footer')) {
+              const collapsible = lineEl.closest('.json-collapsible');
+              if (collapsible && collapsible.classList.contains('collapsed')) {
+                  const p = lineEl.closest('.json-line');
+                  if (p) {
+                      grouper = p;
+                  } else {
+                      const header = collapsible.querySelector('.json-header');
+                      if (header) grouper = header;
+                  }
+              }
+          }
+          
+          if (!linesMap.has(grouper)) {
+              linesMap.set(grouper, []);
+          }
+          linesMap.get(grouper).push(node.textContent);
+      }
+  });
+  
+  let resultLines = [];
+  
+  for (const [lineEl, texts] of linesMap) {
+      let depth = 0;
+      if (lineEl.hasAttribute('data-depth')) {
+          depth = parseInt(lineEl.getAttribute('data-depth'), 10);
+      } else {
+          const collapsible = lineEl.closest('.json-collapsible');
+          if (collapsible && collapsible.hasAttribute('data-depth')) {
+             depth = parseInt(collapsible.getAttribute('data-depth'), 10);
+          } else {
+             const withDepth = lineEl.closest('[data-depth]');
+             if (withDepth) depth = parseInt(withDepth.getAttribute('data-depth'), 10);
+          }
+      }
+      
+      let lineText = texts.join('');
+      const indentSize = parseInt(INDENT_LEVELS[currentIndentIndex], 10);
+      const prefix = ' '.repeat(indentSize * depth);
+      resultLines.push(prefix + lineText);
+  }
+  
+  // For global copy, we don't necessarily need to dedent because minIndent should be 0 (root level), 
+  // but it's safe to keep it in case there's some offset.
+  if (resultLines.length > 0) {
+      let minIndent = Infinity;
+      const indentRegex = /^(\s*)/;
+      
+      resultLines.forEach(l => {
+         const match = l.match(indentRegex);
+         if (match) minIndent = Math.min(minIndent, match[1].length);
+      });
+      
+      if (minIndent !== Infinity && minIndent > 0) {
+          resultLines = resultLines.map(l => l.substring(minIndent));
+      }
+      
+      return resultLines.join('\n');
+  }
+  return '';
 }
 
 init();

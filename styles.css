@@ -35,7 +35,7 @@ body.json-formatter-active {
   padding: 0 10px;
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
 }
 
 #json-formatter-toolbar button {
@@ -61,8 +61,15 @@ body.json-formatter-active {
   font-weight: bold;
 }
 
-.toolbar-spacer {
-  flex-grow: 1;
+.controls-group {
+  display: flex;
+  gap: 10px;
+}
+
+.copy-btn {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 /* Raw View */
