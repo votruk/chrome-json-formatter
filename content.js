@@ -167,7 +167,7 @@ function renderJSON(data, depth, addComma) {
       const line = document.createElement('div');
       line.classList.add('json-line');
       line.setAttribute('data-depth', depth + 1);
-      line.appendChild(createSpan(`"${key}"`, 'json-key'));
+      line.appendChild(createSpan(`"${escapeString(key)}"`, 'json-key'));
       line.appendChild(createSpan(': ', 'json-bracket'));
       const value = data[key];
       const isComplex = (typeof value === 'object' && value !== null && (Array.isArray(value) ? value.length > 0 : Object.keys(value).length > 0));
@@ -260,7 +260,9 @@ function createCollapsible(openChar, closeChar, items, depth, addComma, renderIt
 }
 
 function escapeString(str) {
-  return str.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  // Use JSON.stringify to handle all escape sequences (\n, \t, etc.)
+  // slice(1, -1) removes the surrounding quotes added by stringify
+  return JSON.stringify(str).slice(1, -1);
 }
 
 // Copy Handler
