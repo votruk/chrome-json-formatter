@@ -1,0 +1,71 @@
+---
+description: General MCP Tool Usage Guide
+globs: 
+alwaysApply: true
+---
+
+# MCP Tool Usage Guide
+
+This document outlines how to effectively use the available Model Context Protocol (MCP) servers and their tools.
+
+## General Best Practices
+
+1.  **Tool Discovery**: Always check the available tools and their schemas before use to ensure correct parameters.
+2.  **Error Handling**: If a tool fails, check the error message for hints about missing parameters or incorrect formats.
+
+---
+
+## Server: `user-context7` (Documentation & Context)
+
+Use this server to retrieve up-to-date documentation and code examples for external libraries.
+
+### Available Tools
+- **`resolve-library-id`**: Find the correct identifier for a library.
+  - *Usage*: Call this first with the library name (e.g., "react", "tailwindcss") to get the `library_id`.
+- **`query-docs`**: Fetch documentation for a specific library.
+  - *Usage*: Use the `library_id` obtained from `resolve-library-id` to query for specific topics or general docs.
+
+### Workflow Example
+1.  Call `resolve-library-id` with `library_name="pandas"`.
+2.  Receive `library_id="pandas"`.
+3.  Call `query-docs` with `library_id="pandas"` and `query="read_csv parameters"`.
+
+---
+
+## Server: `project-0-chrome-standup-tracker-playwright` (Browser Automation)
+
+Use this server to interact with a browser for testing, verification, and scraping.
+
+### Available Tools
+
+#### Navigation
+- `browser_navigate`: Go to a specific URL.
+- `browser_navigate_back`: Go back in history.
+- `browser_tabs`: List open tabs and their status.
+
+#### Interaction
+- `browser_click`: Click elements using selectors.
+- `browser_type`: Type text into input fields.
+- `browser_fill_form`: Fill multiple form inputs at once.
+- `browser_press_key`: Press specific keys (e.g., "Enter", "Tab").
+- `browser_hover`: Hover over elements.
+- `browser_select_option`: Select options in `<select>` elements.
+- `browser_drag`: Drag and drop elements.
+
+#### Inspection & Debugging
+- `browser_snapshot`: **CRITICAL**. Get the current page structure and accessibility tree. Use this often to understand the page state.
+- `browser_take_screenshot`: Capture a visual screenshot of the page.
+- `browser_console_messages`: specific console logs.
+- `browser_network_requests`: Monitor network traffic.
+
+#### Control
+- `browser_wait_for`: Wait for elements to appear or states to change.
+- `browser_evaluate`: Execute custom JavaScript in the browser context.
+- `browser_resize`: Adjust the viewport size.
+
+### Best Practices
+
+1.  **Check State First**: Always use `browser_snapshot` or `browser_tabs` to orient yourself before performing actions.
+2.  **Explicit Waits**: Use `browser_wait_for` to ensure elements are ready (visible/enabled) before interaction to avoid flakiness.
+3.  **Debug with Logs**: Use `browser_console_messages` to see client-side errors.
+4.  **Robust Selectors**: Prefer text content or accessibility roles over brittle CSS selectors when possible.
